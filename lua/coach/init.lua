@@ -11,6 +11,7 @@ local config = {
   relapse_after = 5,
   burst_idle_ms = 2000,
   result_margin = 3,
+  max_line_bytes = 2000,
   idle_ms = 1500,
   cooldown_s = 180,
   daily_cap = { pause = 8, now = 25, strict = 25 },
@@ -300,7 +301,7 @@ local function finish_burst()
   if vim.api.nvim_buf_get_changedtick(b.buf) ~= b.last_tick then
     b.changed, b.keys_used = true, b.keys
   end
-  if not b.changed or vim.api.nvim_buf_line_count(b.buf) ~= b.lines then return end
+  if not b.line or not b.changed or vim.api.nvim_buf_line_count(b.buf) ~= b.lines then return end
   local now_line = vim.api.nvim_buf_get_lines(b.buf, b.lnum - 1, b.lnum, false)[1] or ""
   local found = result.detect(b.line, now_line)
   local item = found and items["result:" .. found.object]
@@ -333,7 +334,7 @@ local function track_burst(mode, stream, toks)
     burst = {
       buf = buf,
       lnum = lnum,
-      line = vim.api.nvim_get_current_line(),
+      line = vim.fn.col "$" <= config.max_line_bytes and vim.api.nvim_get_current_line() or nil,
       lines = vim.api.nvim_buf_line_count(buf),
       last_tick = tick,
       keys = 0,
@@ -443,7 +444,7 @@ local function on_buf_enter()
   explorer_keys = 0
   local buf = vim.api.nvim_get_current_buf()
   if jump_from and jump_from.buf == buf then
-    local returned_by_hand = os.time() - jump_from.at <= config.jump_back_window_s and not streams.n:find(K.ctrl_o .. "$") and not streams.n:find "\t$"
+    local returned_by_hand = os.time() - jump_from.at <= config.jump_back_window_s and not streams.n:find(K.ctrl_o .. "$")
     if returned_by_hand then fire_event "back_after_jump" end
     jump_from = nil
   end

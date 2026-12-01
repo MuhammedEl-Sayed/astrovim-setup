@@ -17,6 +17,8 @@ local K = {
   right = "\20",
 }
 
+local FIND_FILE = { " ff$", " fo$", " fs$" }
+
 local habits = {
   {
     id = "line_hop",
@@ -161,7 +163,7 @@ local habits = {
     name = "find a file by name",
     tip = "You browsed the file tree to open a file. <leader>ff finds it by typing a few letters of its name, from anywhere.",
     event = "explorer_hunt",
-    use = { n = { " ff$", " fo$", " fs$" } },
+    use = { n = FIND_FILE },
   },
   {
     id = "edit_by_path",
@@ -171,7 +173,7 @@ local habits = {
     name = "open a file without typing its path",
     tip = "You opened a file by typing its path with :e. <leader>ff finds it from a few letters of the name, no path needed.",
     event = "edit_by_path",
-    use = { n = { " ff$", " fo$", " fs$" } },
+    use = { n = FIND_FILE },
   },
   {
     id = "search_missing",
@@ -233,7 +235,7 @@ local intros = {
   { id = "diag_jump", area = "code", keys = "]d  gl", name = "jump to the next error", tip = "]d jumps to the next error or warning, [d to the previous one. gl shows the full message.", use = { n = { "%]d$", "%[d$" } } },
   { id = "code_action", area = "code", keys = "gra", name = "fix it with a code action", tip = "gra (or <leader>la) shows quick fixes for the code under the cursor, like adding a missing import.", use = { n = { "gra$", " la$" } } },
   { id = "symbols", area = "code", keys = "<leader>ls", name = "jump to a function in this file", tip = "<leader>ls lists every function and type in this file. Type part of a name to jump there.", use = { n = { " ls$", " lG$", "gO$" } } },
-  { id = "find_files", area = "files", keys = "<leader>ff", name = "find a file by name", tip = "<leader>ff opens a file by typing a few letters of its name. <leader>fo also ranks the files you open most.", use = { n = { " ff$", " fo$", " fs$" } } },
+  { id = "find_files", area = "files", keys = "<leader>ff", name = "find a file by name", tip = "<leader>ff opens a file by typing a few letters of its name. <leader>fo also ranks the files you open most.", use = { n = FIND_FILE } },
   { id = "find_words", area = "files", keys = "<leader>fw", name = "search every file", tip = "<leader>fw searches the text of every file in the project. <leader>fc searches for the word under the cursor.", use = { n = { " fw$", " fc$", " fW$" } } },
   { id = "alt_file", area = "files", keys = "Ctrl-^", name = "flip to the last file", tip = "Ctrl-^ flips between this file and the one you were in before. Press it again to come back.", use = { n = { K.ctrl_caret .. "$" } } },
   { id = "pick_buffer", area = "files", keys = "<leader>fb", name = "pick an open file", tip = "<leader>fb lists your open files. Type part of a name to jump to it.", use = { n = { " fb$", " bb$" } } },
