@@ -27,3 +27,5 @@ require "lazy_setup"
 require "polish"
 
 vim.opt.termguicolors = true
+
+require("coach").setup()
