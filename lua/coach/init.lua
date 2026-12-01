@@ -21,6 +21,9 @@ local config = {
   explorer_keys = 6,
   jump_back_window_s = 300,
   notify_timeout_ms = 9000,
+  notify_min_width = 40,
+  notify_max_width = 0.4,
+  notify_padding = 4,
   peek_key = "<leader>uP",
   data_path = vim.fn.stdpath "data" .. "/coach.json",
   ignore_filetypes = { "neo-tree", "TelescopePrompt", "lazy", "mason", "oil", "snacks_dashboard" },
@@ -141,6 +144,28 @@ local function roll_day()
 end
 
 local function quiet() return vim.g.coach_disabled == true or state.quiet_until >= today() end
+
+local function wrap(text, width)
+  local out = {}
+  for _, paragraph in ipairs(vim.split(text, "\n", { plain = true })) do
+    local line = ""
+    for word in paragraph:gmatch "%S+" do
+      if line ~= "" and vim.fn.strdisplaywidth(line .. " " .. word) > width then
+        table.insert(out, line)
+        line = word
+      else
+        line = line == "" and word or (line .. " " .. word)
+      end
+    end
+    table.insert(out, line)
+  end
+  return table.concat(out, "\n")
+end
+
+local function notify(text, level, timeout)
+  local width = math.max(config.notify_min_width, math.floor(vim.o.columns * config.notify_max_width)) - config.notify_padding
+  vim.notify(wrap(text, width), level or vim.log.levels.INFO, { title = "Coach", timeout = timeout or config.notify_timeout_ms })
+end
 
 local function pattern_for(keys)
   local out, pos = {}, 1
@@ -380,7 +405,7 @@ function M.hardtime_hint(text)
       if items[id].hardtime and vim.tbl_contains(items[id].hardtime, key) then fire(items[id]) end
     end
     if state.mode == "strict" and not quiet() and #queue == 0 then
-      vim.notify("Blocked: " .. key .. " pressed too many times in a row. Use a count or a search.", vim.log.levels.WARN, { title = "Coach", timeout = 3000 })
+      notify("Blocked: " .. key .. " pressed too many times in a row. Use a count or a search.", vim.log.levels.WARN, 3000)
     end
     return
   end
@@ -524,7 +549,7 @@ function M.tick()
   end
   table.remove(queue, pick)
   local level = state.mode == "pause" and vim.log.levels.INFO or vim.log.levels.WARN
-  vim.notify(message(entry), level, { title = "Coach", timeout = config.notify_timeout_ms })
+  notify(message(entry), level)
   save()
 end
 
@@ -606,7 +631,6 @@ function M.peek()
   if ok then precognition.peek() end
 end
 
-local function say(text) vim.notify(text, vim.log.levels.INFO, { title = "Coach" }) end
 
 local function command(args)
   local sub, value = args.fargs[1], args.fargs[2]
@@ -614,28 +638,28 @@ local function command(args)
     state.quiet_until = today()
     apply_hardtime_mode()
     save()
-    say "Coach is quiet until tomorrow."
+    notify "Coach is quiet until tomorrow."
   elseif sub == "on" then
     state.quiet_until = ""
     apply_hardtime_mode()
     save()
-    say "Coach tips are back on."
+    notify "Coach tips are back on."
   elseif sub == "mode" then
     if not modes[value or ""] then
-      say("Mode is " .. state.mode .. ". Pick one: :Coach mode pause, now or strict.")
+      notify("Mode is " .. state.mode .. ". Pick one: :Coach mode pause, now or strict.")
       return
     end
     state.mode = value
     apply_hardtime_mode()
     save()
-    say("Coach mode: " .. value .. ".")
+    notify("Coach mode: " .. value .. ".")
   elseif sub == "peek" then
     M.peek()
   elseif sub == "reset" then
     state = { items = {}, lessons = {}, day = { date = today(), shown = 0, intro = "" }, quiet_until = "", mode = state.mode }
     queue = {}
     write_disk()
-    say "Coach progress cleared."
+    notify "Coach progress cleared."
   else
     M.open()
   end
